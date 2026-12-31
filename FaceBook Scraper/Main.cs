@@ -84,9 +84,11 @@ namespace FaceBook_Scraper
             if (CheckInternet())
             {
                 string appId = ConfigurationManager.AppSettings["AppId"];
-                if (string.IsNullOrEmpty(appId))
+                string appSecret = ConfigurationManager.AppSettings["AppSecret"];
+                if (string.IsNullOrEmpty(appId) || string.IsNullOrEmpty(appSecret))
                 {
-                    appId = "395739090795216";
+                    MessageBox.Show("Please set AppId and AppSecret in the config file.");
+                    return;
                 }
                 dynamic parameters = new ExpandoObject();
                 parameters.client_id = appId;
@@ -98,11 +100,6 @@ namespace FaceBook_Scraper
                 parameters.redirect_uri = redirectUri;
                 parameters.response_type = "token";
                 parameters.display = "popup";
-                string appSecret = ConfigurationManager.AppSettings["AppSecret"];
-                if (string.IsNullOrEmpty(appSecret))
-                {
-                    appSecret = "ae252004cebce3d04ef5beb78979dfa2";
-                }
                 parameters.client_secret = appSecret;
                 facebookClient = new FacebookClient();
                 Uri loginUrl = facebookClient.GetLoginUrl(parameters);
@@ -159,18 +156,14 @@ namespace FaceBook_Scraper
                 if (url.IndexOf("login.php") != -1)
                 {
                     string email = ConfigurationManager.AppSettings["Email"];
-                    if (string.IsNullOrEmpty(email))
-                    {
-                        email = "bonii11a@hotmail.com";
-                    }
                     string password = ConfigurationManager.AppSettings["Password"];
-                    if (string.IsNullOrEmpty(password))
+                    // Without both, the user logs in by hand: submitting an empty form would reload this page forever.
+                    if (!string.IsNullOrEmpty(email) && !string.IsNullOrEmpty(password))
                     {
-                        password = "l45134@mvrht.com";
+                        webBrw.EvaluateScriptAsync("document.getElementById('email').value='" + email + "'");
+                        webBrw.EvaluateScriptAsync("document.getElementById('pass').value='" + password + "'");
+                        webBrw.EvaluateScriptAsync("document.getElementById('login_form').submit();");
                     }
-                    webBrw.EvaluateScriptAsync("document.getElementById('email').value='" + email + "'");
-                    webBrw.EvaluateScriptAsync("document.getElementById('pass').value='" + password + "'");
-                    webBrw.EvaluateScriptAsync("document.getElementById('login_form').submit();");
                 }
                 if (url.IndexOf("access_token") != -1)
                 {
